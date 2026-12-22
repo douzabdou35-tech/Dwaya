@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dwaya - دوايا</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00b894">
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+*{box-sizing:border-box; font-family:Arial, sans-serif; margin:0; padding:0}
+body{background:#f1f2f6; padding:15px; padding-bottom:50px}
+.header{background:#00b894; color:white; padding:20px; border-radius:15px; text-align:center}
+.header h1{font-size:30px}
+.btn{width:100%; padding:16px; border:none; border-radius:12px; font-size:18px; font-weight:bold; margin-top:12px; cursor:pointer; color:white}
+.btn-green{background:#00b894}
+.btn-blue{background:#0984e3}
+.btn-purple{background:#6c5ce7}
+.card{background:white; padding:15px; border-radius:12px; margin-top:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+.card h3{color:#00b894}
+.card.doctor h3{color:#6c5ce7}
+.card p{margin-top:6px; color:#333; line-height:1.6}
+input, select{width:100%; padding:13px; border:1px solid #ddd; border-radius:10px; margin-top:12px; font-size:16px; background:white}
+#scanner-box{display:none; margin-top:12px}
+#reader{width:100%; background:white; border-radius:12px; overflow:hidden}
+.tabs{display:flex; gap:8px; margin-top:15px}
+.tab{flex:1; padding:13px; border:none; border-radius:10px; font-weight:bold; font-size:15px; cursor:pointer; background:#dfe6e9}
+.tab.active{background:#00b894; color:white}
+.tab.active-purple{background:#6c5ce7; color:white}
+.footer{text-align:center; margin-top:20px; color:#888; font-size:13px}
+.offline{background:#ffeaa7; padding:10px; border-radius:10px; text-align:center; margin-top:12px; display:none}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💊 Dwaya - دوايا</h1>
+  <p>صيدليات + أطباء + معلومات الدوا</p>
+  <p>🇲🇦 المغرب كامل - يخدم حتى بـ *6 و بلا انترنت</p>
+</div>
+
+<div id="offlineMsg" class="offline">📴 نتا خدام بلا انترنت، Dwaya خدام بالبيانات المسجلة</div>
+
+<label style="font-weight:bold; margin-top:15px; display:block">📍 اختار المدينة ديالك :</label>
+<select id="citySelect" onchange="changeCity()">
+  <option value="وجدة">وجدة</option>
+  <option value="الدار البيضاء">الدار البيضاء</option>
+  <option value="الرباط">الرباط</option>
+  <option value="فاس">فاس</option>
+  <option value="مراكش">مراكش</option>
+  <option value="أكادير">أكادير</option>
+  <option value="طنجة">طنجة</option>
+  <option value="مكناس">مكناس</option>
+  <option value="القنيطرة">القنيطرة</option>
+  <option value="تطوان">تطوان</option>
+  <option value="آسفي">آسفي</option>
+  <option value="الجديدة">الجديدة</option>
+  <option value="بني ملال">بني ملال</option>
+  <option value="الناظور">الناظور</option>
+  <option value="بركان">بركان</option>
+  <option value="تازة">تازة</option>
+  <option value="خريبكة">خريبكة</option>
+  <option value="ورزازات">ورزازات</option>
+  <option value="العيون">العيون</option>
+  <option value="الداخلة">الداخلة</option>
+</select>
+
+<div class="tabs">
+  <button class="tab active" id="tabPharma" onclick="showTab('pharma')">🏥 صيدليات</button>
+  <button class="tab" id="tabDoctor" onclick="showTab('doctor')">👨‍⚕️ أطباء</button>
+  <button class="tab" id="tabMed" onclick="showTab('med')">💊 الدوا</button>
+</div>
+
+<div id="section-pharma">
+  <input type="text" id="searchPharma" placeholder="🔍 قلب على صيدلية..." onkeyup="filterPharma()">
+  <h3 id="cityTitlePharma" style="margin-top:15px">🏥 صيدليات الحراسة - وجدة</h3>
+  <div id="pharmacies"></div>
+</div>
+
+<div id="section-doctor" style="display:none">
+  <label style="font-weight:bold; margin-top:12px; display:block">🩺 اختار التخصص :</label>
+  <select id="specSelect" onchange="renderDoctors()">
+    <option value="الكل">كل التخصصات</option>
+    <option value="طبيب عام">طبيب عام</option>
+    <option value="طبيب أسنان">طبيب أسنان</option>
+    <option value="طبيب أطفال">طبيب أطفال</option>
+    <option value="طبيب القلب">طبيب القلب</option>
+    <option value="طبيب العيون">طبيب العيون</option>
+    <option value="طبيب الجلد">طبيب الجلد</option>
+    <option value="طبيب النساء">طبيب النساء و التوليد</option>
+    <option value="طبيب العظام">طبيب العظام</option>
+    <option value="طبيب الأنف و الأذن">طبيب الأنف و الأذن و الحنجرة</option>
+    <option value="طبيب نفسي">طبيب نفسي</option>
+  </select>
+  <input type="text" id="searchDoctor" placeholder="🔍 قلب على طبيب بالسمية..." onkeyup="renderDoctors()">
+  <h3 id="cityTitleDoctor" style="margin-top:15px">👨‍⚕️ أطباء - وجدة</h3>
+  <div id="doctors"></div>
+</div>
+
+<div id="section-med" style="display:none">
+  <input type="text" id="searchMed" placeholder="💊 قلب على الدوا بالسمية... مثلا Doliprane" onkeyup="searchMedByName()">
+  <div id="medSearchResult"></div>
+  <button class="btn btn-green" onclick="openScanner()">📸 صور الدوا / سكاني الباركود</button>
+  <div id="scanner-box"><div id="reader"></div><button class="btn" style="background:red" onclick="closeScanner()">سد الكاميرا</button></div>
+  <div id="result"></div>
+  <div class="card"><h3>💊 كيفاش تستعمل ؟</h3><p>1. ورك على صور الدوا<br>2. دير الكاميرا على الباركود لي فالجنب ديال البواطة<br>3. غادي يطلع ليك سميت الدوا و الجرعة ديالو</p></div>
+</div>
+
+<div class="card" style="background:#ff7675; color:white; margin-top:15px;">
+  <h3 style="color:white">🚨 أرقام الطوارئ - المغرب</h3>
+  <p style="color:white">🚑 الإسعاف : 15 &nbsp; | &nbsp; 👮 البوليس : 19 &nbsp; | &nbsp; 🚒 الوقاية المدنية : 15</p>
+  <button onclick="window.location.href='tel:15'" style="background:white;color:#d63031;border:none;padding:12px;width:100%;border-radius:10px;font-weight:bold;margin-top:8px;">📞 عيط للإسعاف دابا - 15</button>
+</div>
+
+<div class="footer">Dwaya © 2026 - صنع في المغرب ❤️<br>هاد التطبيق ما كيعوضش الطبيب</div>
+
+<script>
+let currentCity = localStorage.getItem('dwaya_city') || "وجدة";
+document.getElementById('citySelect').value = currentCity;
+if(!navigator.onLine) document.getElementById('offlineMsg').style.display='block';
+function showTab(tab){
+  document.getElementById('section-pharma').style.display = tab==='pharma'?'block':'none';
+  document.getElementById('section-doctor').style.display = tab==='doctor'?'block':'none';
+  document.getElementById('section-med').style.display = tab==='med'?'block':'none';
+  document.getElementById('tabPharma').className = 'tab ' + (tab==='pharma'?'active':'');
+  document.getElementById('tabDoctor').className = 'tab ' + (tab==='doctor'?'active-purple':'');
+  document.getElementById('tabMed').className = 'tab ' + (tab==='med'?'active':'');
+}
+function changeCity(){
+  currentCity = document.getElementById('citySelect').value;
+  localStorage.setItem('dwaya_city', currentCity);
+  document.getElementById('cityTitlePharma').innerText = "🏥 صيدليات الحراسة - " + currentCity;
+  document.getElementById('cityTitleDoctor').innerText = "👨‍⚕️ أطباء - " + currentCity;
+  renderPharma(dataPharma[currentCity]||[]);
+  renderDoctors();
+}
+const dataPharma = {
+"وجدة":[{name:"صيدلية الأمل", area:"وسط المدينة", phone:"0536681234", open:true},{name:"صيدلية النور", area:"لازاري", phone:"0536705678", open:true},{name:"صيدلية الشفاء", area:"القدس", phone:"0536712345", open:true}],
+"الدار البيضاء":[{name:"صيدلية المعاريف", area:"المعاريف", phone:"0522223344", open:true},{name:"صيدلية أنفا", area:"أنفا", phone:"0522255667", open:true},{name:"صيدلية بوركون", area:"بوركون", phone:"0522299001", open:true}],
+"الرباط":[{name:"صيدلية أكدال", area:"أكدال", phone:"0537771122", open:true},{name:"صيدلية حسان", area:"حسان", phone:"0537773344", open:true}],
+"فاس":[{name:"صيدلية فاس الجديد", area:"فاس الجديد", phone:"0535621111", open:true},{name:"صيدلية سايس", area:"سايس", phone:"0535623333", open:true}],
+"مراكش":[{name:"صيدلية جيليز", area:"جيليز", phone:"0524441111", open:true},{name:"صيدلية المنارة", area:"المنارة", phone:"0524443333", open:true}],
+"أكادير":[{name:"صيدلية تالبرجت", area:"تالبرجت", phone:"0528211111", open:true},{name:"صيدلية السلام", area:"السلام", phone:"0528233333", open:true}],
+"طنجة":[{name:"صيدلية مارشان", area:"مارشان", phone:"0539941111", open:true},{name:"صيدلية المدينة", area:"المدينة", phone:"0539942222", open:true}],
+"مكناس":[{name:"صيدلية حمرية", area:"حمرية", phone:"0535511111", open:true},{name:"صيدلية الزيتون", area:"الزيتون", phone:"0535522222", open:true}],
+"القنيطرة":[{name:"صيدلية المركز", area:"المركز", phone:"0537371111", open:true}],
+"تطوان":[{name:"صيدلية الحمامة", area:"الحمامة", phone:"0539961111", open:true}],
+"آسفي":[{name:"صيدلية آسفي المركز", area:"المركز", phone:"0524661111", open:true}],
+"الجديدة":[{name:"صيدلية الجديدة المركز", area:"المركز", phone:"0523351111", open:true}],
+"بني ملال":[{name:"صيدلية بني ملال", area:"المركز", phone:"0523481111", open:true}],
+"الناظور":[{name:"صيدلية الناظور", area:"المركز", phone:"0536601111", open:true}],
+"بركان":[{name:"صيدلية بركان", area:"المركز", phone:"0536611111", open:true}],
+"تازة":[{name:"صيدلية تازة الجديدة", area:"تازة الجديدة", phone:"0535672222", open:true}],
+"خريبكة":[{name:"صيدلية خريبكة", area:"المركز", phone:"0523561111", open:true}],
+"ورزازات":[{name:"صيدلية ورزازات", area:"المركز", phone:"0524881111", open:true}],
+"العيون":[{name:"صيدلية العيون المركز", area:"المركز", phone:"0528891111", open:true}],
+"الداخلة":[{name:"صيدلية الداخلة", area:"المركز", phone:"0528931111", open:true}],
+};
+function renderPharma(list){
+  document.getElementById('pharmacies').innerHTML = list.map(p=>`<div class="card"><h3>${p.name} ${p.open ? '🟢 حلة' : '🔴 سادة'}</h3><p>📍 ${p.area} - ${currentCity}</p><p>📞 ${p.phone}</p><button onclick="window.location.href='tel:${p.phone}'" style="background:#00b894;color:white;border:none;padding:10px;width:100%;border-radius:10px;margin-top:8px;">📞 عيط دابا</button><button onclick="window.open('https://www.google.com/maps/search/${p.name} ${currentCity}')" style="background:#0984e3;color:white;border:none;padding:10px;width:100%;border-radius:10px;margin-top:6px;">🗺️ شوف فالخريطة</button></div>`).join('');
+}
+function filterPharma(){ let q=document.getElementById('searchPharma').value.toLowerCase(); renderPharma((dataPharma[currentCity]||[]).filter(p=> p.name.includes(q) || p.area.includes(q))); }
+const dataDoctors = {
+"وجدة":[{name:"د. محمد العلوي", spec:"طبيب عام", area:"وسط المدينة", phone:"0536680001", price:"150 درهم"},{name:"د. سارة بناني", spec:"طبيب أسنان", area:"لازاري", phone:"0536680002", price:"200 درهم"},{name:"د. يوسف الإدريسي", spec:"طبيب أطفال", area:"القدس", phone:"0536680003", price:"200 درهم"},{name:"د. خديجة العمري", spec:"طبيب النساء", area:"بودير", phone:"0536680004", price:"250 درهم"},{name:"د. أمين الشرقاوي", spec:"طبيب القلب", area:"وسط المدينة", phone:"0536680005", price:"300 درهم"},{name:"د. فاطمة الزهراء", spec:"طبيب الجلد", area:"لازاري", phone:"0536680006", price:"250 درهم"}],
+"الدار البيضاء":[{name:"د. عادل البيضاوي", spec:"طبيب عام", area:"المعاريف", phone:"0522220001", price:"200 درهم"},{name:"د. مريم الحسني", spec:"طبيب أسنان", area:"أنفا", phone:"0522220002", price:"300 درهم"},{name:"د. ياسين التازي", spec:"طبيب القلب", area:"المعاريف", phone:"0522220004", price:"400 درهم"}],
+"الرباط":[{name:"د. حمزة الرباطي", spec:"طبيب عام", area:"أكدال", phone:"0537770001", price:"200 درهم"},{name:"د. ليلى الإدريسي", spec:"طبيب النساء", area:"حسان", phone:"0537770002", price:"300 درهم"}],
+"فاس":[{name:"د. عبد الله الفاسي", spec:"طبيب عام", area:"فاس الجديد", phone:"0535620001", price:"150 درهم"},{name:"د. حنان بنعمر", spec:"طبيب أطفال", area:"سايس", phone:"0535620002", price:"200 درهم"}],
+"مراكش":[{name:"د. كوثر المراكشية", spec:"طبيب عام", area:"جيليز", phone:"0524440001", price:"200 درهم"},{name:"د. أنس الحمري", spec:"طبيب العيون", area:"المنارة", phone:"0524440002", price:"250 درهم"}],
+"أكادير":[{name:"د. رشيد الأكاديري", spec:"طبيب عام", area:"تالبرجت", phone:"0528210001", price:"150 درهم"}],
+"طنجة":[{name:"د. بلال الطنجي", spec:"طبيب عام", area:"مارشان", phone:"0539940001", price:"200 درهم"}],
+"مكناس":[{name:"د. فؤاد المكناسي", spec:"طبيب عام", area:"حمرية", phone:"0535510001", price:"150 درهم"}],
+"القنيطرة":[{name:"د. إدريس القنيطري", spec:"طبيب عام", area:"المركز", phone:"0537370001", price:"150 درهم"}],
+"تطوان":[{name:"د. أيوب التطواني", spec:"طبيب عام", area:"الحمامة", phone:"0539960001", price:"150 درهم"}],
+};
+function renderDoctors(){
+  let spec=document.getElementById('specSelect').value;
+  let q=document.getElementById('searchDoctor').value.toLowerCase();
+  let list=dataDoctors[currentCity]||[];
+  if(spec!=="الكل") list=list.filter(d=>d.spec===spec);
+  if(q) list=list.filter(d=>d.name.includes(q));
+  if(list.length===0){ document.getElementById('doctors').innerHTML=`<div class="card"><p>مازال ما زدناش أطباء فهاد المدينة و هاد التخصص.<br>قريب نزيدوهم.</p></div>`; return; }
+  document.getElementById('doctors').innerHTML=list.map(d=>`<div class="card doctor"><h3>👨‍⚕️ ${d.name}</h3><p>🩺 <b>${d.spec}</b></p><p>📍 ${d.area} - ${currentCity}</p><p>📞 ${d.phone}</p><p>💰 ثمن الكونسلتاسيون: ${d.price}</p><button onclick="window.location.href='tel:${d.phone}'" style="background:#6c5ce7;color:white;border:none;padding:10px;width:100%;border-radius:10px;margin-top:8px;">📞 حجز موعد / عيط</button><button onclick="window.open('https://www.google.com/maps/search/دكتور ${d.name} ${currentCity}')" style="background:#0984e3;color:white;border:none;padding:10px;width:100%;border-radius:10px;margin-top:6px;">🗺️ شوف فالخريطة</button></div>`).join('');
+}
+const medicines = {
+  "6111000001234": {name:"Doliprane 1000mg", use:"السخونية و الحريق", dose:"حبة كل 6 ساعات، ماكس 3 فالنهار", warn:"ممنوع تكثر منو، كيضر الكبدة"},
+  "6111000005678": {name:"Dafalgan 500mg", use:"الحريق الخفيف و السخونية", dose:"حبة كل 4-6 ساعات", warn:"ما تشربوش مع دوا آخر فيه باراسيتامول"},
+  "6111000009012": {name:"Amoxil 500mg", use:"الميكروب - أنتيبيوتيك", dose:"حبة كل 8 ساعات", warn:"خاصو وصفة الطبيب"},
+  "6111000011111": {name:"Augmentin 1g", use:"الميكروب القوي", dose:"حبة كل 12 ساعة مع الماكلة", warn:"خاصو وصفة"},
+  "6111000022222": {name:"Voltaren 50mg", use:"الحريق ديال المفاصل", dose:"حبة 2 مرات فالنهار", warn:"ممنوع للي عندو مشكل فالمعدة"},
+  "6111000033333": {name:"Smecta", use:"الإسهال", dose:"ساشي 3 مرات فالنهار", warn:"شرب الماء بزاف"},
+  "6111000055555": {name:"Zyrtec 10mg", use:"الحساسية", dose:"حبة وحدة فالنهار", warn:"كينعس شوية"},
+};
+let scanner;
+function openScanner(){ document.getElementById('scanner-box').style.display='block'; scanner=new Html5Qrcode("reader"); scanner.start({facingMode:"environment"}, {fps:10, qrbox:250}, (code)=>{ closeScanner(); showMedicine(code); }); }
+function closeScanner(){ document.getElementById('scanner-box').style.display='none'; if(scanner) scanner.stop(); }
+function showMedicine(code){ let m=medicines[code]; document.getElementById('result').innerHTML = m ? `<div class="card" style="border:2px solid #00b894"><h3>💊 ${m.name}</h3><p><b>علاش كيصلاح:</b> ${m.use}</p><p><b>الجرعة:</b> ${m.dose}</p><p style="color:red"><b>⚠️ تحذير:</b> ${m.warn}</p><p><b>الباركود:</b> ${code}</p></div>` : `<div class="card" style="background:#ffeaa7"><h3>الدوا ما كاينش فالقاعدة</h3><p>الباركود: ${code}</p></div>`; }
+function searchMedByName(){
+  let q = document.getElementById('searchMed').value.toLowerCase();
+  if(q.length < 2){ document.getElementById('medSearchResult').innerHTML=''; return; }
+  let found = Object.values(medicines).filter(m => m.name.toLowerCase().includes(q));
+  if(found.length==0){ document.getElementById('medSearchResult').innerHTML = `<div class="card" style="background:#ffeaa7">ما لقيناش هاد الدوا</div>`; return; }
+  document.getElementById('medSearchResult').innerHTML = found.map(m=>`<div class="card" style="border:2px solid #00b894"><h3>💊 ${m.name}</h3><p><b>علاش كيصلاح:</b> ${m.use}</p><p><b>الجرعة:</b> ${m.dose}</p><p style="color:red"><b>⚠️ تحذير:</b> ${m.warn}</p></div>`).join('');
+}
+localStorage.setItem('dwaya_pharma', JSON.stringify(dataPharma));
+localStorage.setItem('dwaya_doctors', JSON.stringify(dataDoctors));
+changeCity();
+</script>
+</body>
+</html>
