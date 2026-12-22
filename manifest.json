@@ -1,0 +1,25 @@
+{
+  "name": "Dwaya - دوايا",
+  "short_name": "Dwaya",
+  "description": "صيدليات و أطباء و معلومات الدوا فالمغرب كامل",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#00b894",
+  "theme_color": "#00b894",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2966/2966486.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2966/2966486.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
